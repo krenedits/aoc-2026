@@ -9,11 +9,14 @@ parse = map read . lines
 occurences :: [Int] -> [(Int, Int)]
 occurences ids = M.toList $ M.fromListWith (+) [(x, 1) | x <- ids]
 
+solution :: (Ord b) => ((Int, Int) -> b) -> [Int] -> Int
+solution order = product . map fst . take 3 . sortOn order . occurences
+
 part1 :: [Int] -> Int
-part1 ids = product (map fst (take 3 (sortOn (Down . snd) (occurences ids))))
+part1 = solution $ Down . snd
 
 part2 :: [Int] -> Int
-part2 ids = product (map fst (take 3 (sortOn snd (occurences ids))))
+part2 = solution snd
 
 main :: IO ()
 main = runDay parse part1 part2
