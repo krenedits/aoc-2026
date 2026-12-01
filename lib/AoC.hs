@@ -2,7 +2,7 @@ module AoC (runDay) where
 
 import System.Environment (getArgs)
 
-runDay :: (Show b, Show c) => (String -> a) -> (a -> b) -> (a -> c) -> IO ()
+runDay :: (String -> a) -> (a -> Int) -> (a -> Int) -> IO ()
 runDay parse part1 part2 = do
   [path] <- getArgs
   input <- readFile path
