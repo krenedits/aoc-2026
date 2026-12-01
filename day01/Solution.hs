@@ -2,7 +2,7 @@ import AoC
 import Data.List
 
 parse :: String -> [Int]
-parse text = map (\i -> read i :: Int) (lines text)
+parse = map read . lines
 
 increment :: Int -> [(Int, Int)] -> [(Int, Int)]
 increment _ [] = []
