@@ -10,14 +10,8 @@ increment idToFind ((id1, count) : counts)
   | idToFind == id1 = (id1, count + 1) : (increment idToFind counts)
   | otherwise = (id1, count) : (increment idToFind counts)
 
-unique :: (Eq a) => [a] -> [a]
-unique [] = []
-unique (x : xs)
-  | elem x xs = unique xs
-  | otherwise = x : (unique xs)
-
 occurences :: [Int] -> [(Int, Int)]
-occurences ids = foldl (\acc i -> increment i acc) (map (\i -> (i, 0)) (unique ids)) ids
+occurences ids = foldl (\acc i -> increment i acc) (map (\i -> (i, 0)) (nub ids)) ids
 
 part1 :: [Int] -> Int
 part1 ids = foldl (\acc (i, _) -> acc * i) 1 (take 3 (sortBy (\(_, ac) (_, bc) -> compare bc ac) (occurences ids)))
