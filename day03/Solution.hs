@@ -1,7 +1,10 @@
 import AoC
 import Data.Map.Strict qualified as M
+import Data.Set qualified as S
 
 type Position = (Int, Int)
+
+type Trees = S.Set Position
 
 type Grid = M.Map Position Char
 
@@ -11,49 +14,27 @@ tree = '#'
 parse :: String -> Grid
 parse text = M.fromList [((i, j), c) | (i, str) <- zip [0 ..] (lines text), (j, c) <- zip [0 ..] str]
 
-treePositions :: Grid -> [Position]
-treePositions = M.keys . M.filter (== tree)
+treePositions :: Grid -> Trees
+treePositions = M.keysSet . M.filter (== tree)
 
-getDistance :: Position -> Position -> Int
-getDistance (px, py) (pindex, pjndex) = (pindex - px) ^ 2 + (pjndex - py) ^ 2
+getVector :: Position -> Position -> Position
+getVector (px, py) (pindex, pjndex) = (-(pjndex - py), pindex - px)
 
-diagonallyConnectable :: Position -> Position -> [Position] -> Bool
-diagonallyConnectable p1 p2 ps = length (filter (\p3 -> getDistance p1 p3 == distance && getDistance p2 p3 == 2 * distance || getDistance p2 p3 == distance && getDistance p1 p3 == 2 * distance) ps) == 2
+connectable :: Bool -> Position -> Position -> Trees -> Bool
+connectable first (px, py) (pindex, pjndex) ps = (not first || v2 == 0) && S.member (px + v1, py + v2) ps && S.member (pindex + v1, pjndex + v2) ps
   where
-    distance = getDistance p1 p2
+    (v1, v2) = getVector (px, py) (pindex, pjndex)
 
-connectable :: Position -> Position -> [Position] -> Bool
-connectable (px, py) (pindex, pjndex) ps = px == pindex && elem (px + distance, py) ps && elem (px + distance, pjndex) ps
+solution :: Bool -> Trees -> Int
+solution sameRow ps = sum [1 | p1 <- list, p2 <- list, p1 /= p2, connectable sameRow p1 p2 ps]
   where
-    distance = pjndex - py
-
-isTopLeftCorner :: Position -> [Position] -> Int
-isTopLeftCorner _ [] = 0
-isTopLeftCorner p ps = length $ filter (\px -> connectable p px ps) ps
-
-solution1 :: [Position] -> Int
-solution1 [] = 0
-solution1 (p : ps) = isTopLeftCorner p ps + solution1 ps
+    list = S.toList ps
 
 part1 :: Grid -> Int
-part1 = solution1 . treePositions
-
-isTopVertexHelper :: Position -> [Position] -> [Position]
-isTopVertexHelper _ [] = []
-isTopVertexHelper p (px : ps)
-  | diagonallyConnectable p px ps = px : isTopVertexHelper p ps
-  | otherwise = isTopVertexHelper p ps
-
-isTopVertex :: Position -> [Position] -> Int
-isTopVertex _ [] = 0
-isTopVertex p ps = length $ isTopVertexHelper p ps
-
-solution2 :: [Position] -> Int
-solution2 [] = 0
-solution2 (p : ps) = isTopVertex p ps + solution2 ps
+part1 = (`div` 2) . solution True . treePositions
 
 part2 :: Grid -> Int
-part2 = solution2 . treePositions
+part2 = (`div` 4) . solution False . treePositions
 
 main :: IO ()
 main = runDay parse part1 part2
