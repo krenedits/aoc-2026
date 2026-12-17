@@ -29,3 +29,9 @@ executable day03
     hs-source-dirs:   day03
     main-is:          Solution.hs
     build-depends:    aoc2026
+
+executable day04
+    import:           shared
+    hs-source-dirs:   day04
+    main-is:          Solution.hs
+    build-depends:    aoc2026
