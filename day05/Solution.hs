@@ -1,7 +1,8 @@
 import AoC
-import Data.List
 import Data.List.Split
 import Data.Maybe
+import Data.Set qualified as S
+import Numeric (showOct)
 import Text.Read (readMaybe)
 
 data Button = Number Int | Multiplication Int | Division Int | Convert Int Int | Oct | Bksp
@@ -21,31 +22,21 @@ parseStringToButton s = case splitOn "->" s of
   _ -> error ("hibás bemenet: " ++ s)
 
 parse :: String -> [Button]
-parse = map (parseStringToButton) . words . filter (\c -> c /= '[' && c /= ']')
+parse = map parseStringToButton . words . filter (\c -> c /= '[' && c /= ']')
 
 convert :: String -> String -> String -> String
 convert "" _ _ = ""
 convert (c : cs) a b
-  | c == head a = b ++ (convert cs a b)
-  | otherwise = c : (convert cs a b)
-
-decimalToOctal :: Int -> String
-decimalToOctal 0 = "0"
-decimalToOctal n = decimalToOctalHelper n []
-
-decimalToOctalHelper :: Int -> String -> String
-decimalToOctalHelper 0 acc = acc
-decimalToOctalHelper n acc = decimalToOctalHelper (n `div` 8) (show (n `mod` 8) ++ acc)
+  | c == head a = b ++ convert cs a b
+  | otherwise = c : convert cs a b
 
 operation :: Int -> Button -> Int
-operation number (Number n) = read $ (show number) ++ (show n)
+operation number (Number n) = readInt $ show number ++ show n
 operation number (Multiplication n) = number * n
 operation number (Division n) = number `div` n
-operation number (Convert a b) = read $ convert (show number) (show a) (show b)
-operation number Oct = readInt $ decimalToOctal number
-operation number Bksp
-  | number < 10 = 0
-  | otherwise = read $ init $ show number
+operation number (Convert a b) = readInt $ convert (show number) (show a) (show b)
+operation number Oct = readInt $ showOct number ""
+operation number Bksp = number `div` 10
 
 safeOperation :: Int -> Button -> Int
 safeOperation n b
@@ -54,21 +45,26 @@ safeOperation n b
   where
     result = operation n b
 
-calculate :: Int -> [Int] -> [Button] -> [Int]
-calculate 0 values _ = values
-calculate steps values buttons = calculate (steps - 1) (nub [safeOperation n b | n <- values, b <- buttons]) buttons
+step :: [Button] -> S.Set Int -> S.Set Int
+step buttons values = S.fromList [safeOperation n b | n <- S.toList values, b <- buttons]
 
-calculateDistinct :: [Int] -> [Int] -> [Button] -> [Int]
-calculateDistinct visited [] _ = visited
-calculateDistinct visited values buttons = calculateDistinct (nub (visited ++ distinct)) distinct buttons
+calculate :: [Button] -> S.Set Int
+calculate buttons = iterate (step buttons) (S.fromList [0]) !! 3
+
+calculateDistinct :: [Button] -> [Int]
+calculateDistinct buttons = go S.empty (S.singleton 0)
   where
-    distinct = [safeOperation n b | n <- values, b <- buttons, not (elem (safeOperation n b) visited)]
+    go visited values
+      | S.null values = S.toList visited
+      | otherwise = go (S.union visited distinct) distinct
+      where
+        distinct = S.difference (step buttons values) visited
 
 part1 :: [Button] -> Int
-part1 = sum . calculate 3 [0]
+part1 = sum . calculate
 
 part2 :: [Button] -> Int
-part2 = sum . calculateDistinct [] [0]
+part2 = sum . calculateDistinct
 
 main :: IO ()
 main = runDay parse part1 part2
